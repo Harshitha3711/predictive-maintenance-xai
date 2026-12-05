@@ -224,3 +224,31 @@ if risk >= level and sound_on:
              sample_rate=rate, autoplay=True)
 st.markdown('<style>[data-testid="stAudio"] {display: none;}</style>',
             unsafe_allow_html=True)
+
+
+# Help assistant (rule-based)
+st.divider()
+st.subheader("💬 Help Assistant")
+question = st.text_input("Ask: why? what should I do? what is SHAP? health? unusual?")
+
+if question:
+    q = question.lower()
+    checks = ", ".join(top) if top else "no specific item"
+    if "shap" in q:
+        st.info("SHAP shows how much each reading pushed the prediction up or down.")
+    elif "health" in q:
+        st.info(f"Health score is {(1 - risk) * 100:.0f}/100, which is 100 minus the failure score.")
+    elif "unusual" in q or "anomaly" in q:
+        st.info("These readings are unusual." if unusual else "These readings look typical.")
+    elif "why" in q or "reason" in q:
+        if risk >= level:
+            st.info(f"Failure is predicted. Main areas the model points to: {checks}.")
+        else:
+            st.info("No failure is predicted for these readings.")
+    elif any(w in q for w in ["do", "solution", "fix", "solve", "check"]):
+        if risk >= level:
+            st.info(f"Ask a technician to inspect the machine. Areas to check: {checks}.")
+        else:
+            st.info("Continue routine monitoring.")
+    else:
+        st.info("I can answer about: why, what to do, SHAP, health and unusual readings.")

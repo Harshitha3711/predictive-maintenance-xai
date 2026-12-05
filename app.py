@@ -252,3 +252,34 @@ if question:
             st.info("Continue routine monitoring.")
     else:
         st.info("I can answer about: why, what to do, SHAP, health and unusual readings.")
+
+# Help assistant (rule-based)
+st.divider()
+st.subheader("💬 Help Assistant")
+question = st.text_input("Ask about: why, solution, shap, health, unusual, priority, "
+                         "tool, model, dataset, accuracy, limitations")
+
+if question:
+    words = question.lower().replace("?", " ").split()
+    checks = ", ".join(top) if risk >= level and top else "no specific item"
+    answers = {
+        "shap": "SHAP shows how much each reading pushed the prediction up or down.",
+        "health": f"Health score is {(1 - risk) * 100:.0f}/100 (100 minus failure score).",
+        "unusual": "These readings are unusual." if unusual else "These readings look typical.",
+        "why": f"Failure score is {risk * 100:.1f}%. Areas pointed to: {checks}.",
+        "solution": (f"Ask a technician to inspect. Check: {checks}."
+                     if risk >= level else "Continue routine monitoring."),
+        "priority": ("Priority is HIGH." if risk >= level else
+                     "Priority is MEDIUM." if unusual or wear >= 200 else "Priority is LOW."),
+        "tool": f"Current tool wear is {wear} minutes.",
+        "model": "The failure model is Gradient Boosting.",
+        "dataset": "AI4I 2020, a synthetic dataset with 10,000 records.",
+        "accuracy": "On 2,000 test records: precision 100%, recall 79.4%, F1 88.5%.",
+        "limitations": "Synthetic data, no live sensors, and no trained RUL model.",
+    }
+    found = [text for key, text in answers.items() if key in words]
+    if found:
+        for text in found:
+            st.info(text)
+    else:
+        st.info("Please type one of the topic words shown above.")

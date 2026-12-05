@@ -251,7 +251,7 @@ if question:
         else:
             st.info("Continue routine monitoring.")
     else:
-        st.info("I can answer about: why, what to do, SHAP, health and unusual readings.")
+       
 
 # Help assistant (rule-based)
 st.divider()

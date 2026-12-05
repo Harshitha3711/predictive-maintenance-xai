@@ -1,3 +1,5 @@
+import time
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -114,7 +116,8 @@ if risk >= level and sound_on:
 st.markdown('<style>[data-testid="stAudio"] {display: none;}</style>',
             unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(["🔍 Prediction", "🧪 What-if", "🛠️ Maintenance", "📄 Reports"])
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["🔍 Prediction", "🧪 What-if", "🛠️ Maintenance",
+                                            "📄 Reports", "📡 Live monitor", "💰 Planner"])
 
 with tab1:
     st.subheader("Why? (red raises the score, blue lowers it)")
@@ -224,6 +227,66 @@ with tab4:
         "Suggested checks: " + (", ".join(top) if risk >= level and top else "none"),
     ])
     st.download_button("Download report", report, file_name="machine_report.txt")
+
+with tab5:
+    st.subheader("Live monitor (simulated readings)")
+    st.caption("Starts from the sidebar readings, then slowly raises torque and tool wear "
+               "and lowers speed. These are not real sensor values.")
+    if st.button("Start simulation"):
+        status, chart, sound = st.empty(), st.empty(), st.empty()
+        rng = np.random.default_rng()
+        history, alarmed = [], False
+        for step in range(30):
+            live = row.copy()
+            live["Torque [Nm]"] = min(torque + step * 0.9 + rng.normal(0, 0.8), 77.0)
+            live["Rotational speed [rpm]"] = max(speed - step * 7 + rng.normal(0, 10), 1150)
+            live["Tool wear [min]"] = min(wear + step * 3, 255)
+            live = add_features(live)
+            score = float(model.predict_proba(live)[0, 1])
+            history.append(score * 100)
+            message = (f"Step {step + 1}/30 | Torque {live['Torque [Nm]'].iloc[0]:.1f} Nm | "
+                       f"Speed {live['Rotational speed [rpm]'].iloc[0]:.0f} rpm | "
+                       f"Tool wear {live['Tool wear [min]'].iloc[0]:.0f} min | "
+                       f"Failure score {score * 100:.1f}%")
+            if score >= level:
+                status.error(message)
+                if sound_on and not alarmed:
+                    wave = 0.5 * np.sin(2 * np.pi * 988 * np.linspace(0, 0.8, 17640, False))
+                    sound.audio(wave, sample_rate=22050, autoplay=True)
+                    alarmed = True
+            else:
+                status.success(message)
+            chart.line_chart(pd.DataFrame({"Failure score %": history}))
+            time.sleep(0.5)
+
+with tab6:
+    st.subheader("Maintenance planner: which machine first?")
+    st.caption("10 sample machines taken from test records the model did not train on. "
+               "Costs are assumed values that you can change.")
+    failure_cost = st.number_input("Assumed cost of one failure (Rs)", 1000, 1000000, 50000, 1000)
+    check_cost = st.number_input("Assumed cost of one inspection (Rs)", 100, 100000, 2000, 100)
+    records = load_records()
+    _, test_part = train_test_split(records, test_size=0.2,
+                                    stratify=records["Machine failure"], random_state=42)
+    failed = test_part[test_part["Machine failure"] == 1].sample(3, random_state=1)
+    normal = test_part[test_part["Machine failure"] == 0].sample(7, random_state=1)
+    plan = pd.concat([failed, normal])
+    inputs = plan[["Type"] + number_cols].copy()
+    inputs["Type"] = inputs["Type"].map({"L": 0, "M": 1, "H": 2})
+    chance = model.predict_proba(add_features(inputs))[:, 1]
+    table = pd.DataFrame({
+        "Product ID": plan["Product ID"].values,
+        "Failure score %": (chance * 100).round(1),
+        "Expected failure cost (Rs)": (chance * failure_cost).round(0),
+    }).sort_values("Expected failure cost (Rs)", ascending=False)
+    table["Action"] = np.where(table["Expected failure cost (Rs)"] > check_cost,
+                               "Inspect", "Keep monitoring")
+    table.insert(0, "Order", range(1, len(table) + 1))
+    st.dataframe(table, hide_index=True)
+    st.write(f"Machines to inspect: {int((table['Action'] == 'Inspect').sum())} of {len(table)}")
+    st.caption("Simple rule: inspect if failure score x failure cost is more than inspection cost. "
+               "The model score is not a calibrated probability. The sample deliberately "
+               "includes 3 failed records for the demo.")
 
 # Help assistant (rule-based)
 st.divider()

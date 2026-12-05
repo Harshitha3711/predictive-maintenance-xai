@@ -103,6 +103,17 @@ if risk >= level:
 else:
     st.success("No failure predicted.")
 
+# Alarm beep; the player itself is hidden
+if risk >= level and sound_on:
+    rate = 22050
+    t = np.linspace(0, 0.25, int(rate * 0.25), False)
+    beep = 0.5 * np.sin(2 * np.pi * 880 * t)
+    silence = np.zeros(int(rate * 0.15))
+    st.audio(np.concatenate([beep, silence, beep, silence, beep]),
+             sample_rate=rate, autoplay=True)
+st.markdown('<style>[data-testid="stAudio"] {display: none;}</style>',
+            unsafe_allow_html=True)
+
 tab1, tab2, tab3, tab4 = st.tabs(["🔍 Prediction", "🧪 What-if", "🛠️ Maintenance", "📄 Reports"])
 
 with tab1:
@@ -213,17 +224,6 @@ with tab4:
         "Suggested checks: " + (", ".join(top) if risk >= level and top else "none"),
     ])
     st.download_button("Download report", report, file_name="machine_report.txt")
-
-# Alarm beep; the player itself is hidden
-if risk >= level and sound_on:
-    rate = 22050
-    t = np.linspace(0, 0.25, int(rate * 0.25), False)
-    beep = 0.5 * np.sin(2 * np.pi * 880 * t)
-    silence = np.zeros(int(rate * 0.15))
-    st.audio(np.concatenate([beep, silence, beep, silence, beep]),
-             sample_rate=rate, autoplay=True)
-st.markdown('<style>[data-testid="stAudio"] {display: none;}</style>',
-            unsafe_allow_html=True)
 
 # Help assistant (rule-based)
 st.divider()

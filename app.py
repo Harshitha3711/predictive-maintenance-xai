@@ -235,3 +235,7 @@ if risk >= level and sound_on:
     silence = np.zeros(int(rate * 0.15))
     alarm = np.concatenate([beep, silence, beep, silence, beep])
     st.sidebar.audio(alarm, sample_rate=rate, autoplay=True)
+
+# Hide the audio player (the sound still plays)
+st.markdown('<style>[data-testid="stAudio"] {display: none;}</style>',
+            unsafe_allow_html=True)

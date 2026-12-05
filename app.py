@@ -225,7 +225,6 @@ if risk >= level and sound_on:
 st.markdown('<style>[data-testid="stAudio"] {display: none;}</style>',
             unsafe_allow_html=True)
 
-
 # Help assistant (rule-based)
 st.divider()
 st.subheader("💬 Help Assistant")
@@ -242,8 +241,7 @@ if question:
         "why": f"Failure score is {risk * 100:.1f}%. Areas pointed to: {checks}.",
         "solution": (f"Ask a technician to inspect. Check: {checks}."
                      if risk >= level else "Continue routine monitoring."),
-        "priority": ("Priority is HIGH." if risk >= level else
-                     "Priority is MEDIUM." if unusual or wear >= 200 else "Priority is LOW."),
+        "priority": f"Priority is {priority}.",
         "tool": f"Current tool wear is {wear} minutes.",
         "model": "The failure model is Gradient Boosting.",
         "dataset": "AI4I 2020, a synthetic dataset with 10,000 records.",

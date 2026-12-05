@@ -223,3 +223,15 @@ for value in range(wear, 256):
 st.metric("Tool-wear minutes left", max(limit - wear, 0) if limit is not None else 0)
 st.caption("Minutes until tool wear reaches 200 or the model raises an alert, "
            "with other readings unchanged. Not a trained RUL model.")
+
+# Alarm beep when failure is predicted
+import numpy as np
+
+sound_on = st.sidebar.checkbox("Alarm sound", value=True)
+if risk >= level and sound_on:
+    rate = 22050
+    t = np.linspace(0, 0.25, int(rate * 0.25), False)
+    beep = 0.5 * np.sin(2 * np.pi * 880 * t)
+    silence = np.zeros(int(rate * 0.15))
+    alarm = np.concatenate([beep, silence, beep, silence, beep])
+    st.sidebar.audio(alarm, sample_rate=rate, autoplay=True)
